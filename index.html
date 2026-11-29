@@ -24,6 +24,7 @@
     --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Helvetica Neue",sans-serif;
     --hand:"KaiTi","STKaiti","Kaiti SC","楷体",serif;
     --r:20px;
+    --danmaku-h:132px;
   }
   *{box-sizing:border-box}
   html,body{margin:0}
@@ -66,6 +67,15 @@
   /* 登录页（喜帖）：喜帖与插画并排。页面底色取自插画四边的奶油色，让插画边缘自然融进去 */
   .gate{min-height:100vh;display:flex;align-items:center;justify-content:center;gap:clamp(20px,4vw,56px);padding:24px;
     background:radial-gradient(ellipse 130% 130% at 50% 50%,#FFFDF1 0%,#FFFDF1 66%,var(--bg) 100%)}
+  /* 喜帖压在弹幕带上面：桌面不挪动原布局，弹幕只从喜帖上方的留白和插画上飘过；窄屏在下面单独给弹幕留位 */
+  .gate-card{z-index:2}
+  /* 顶部弹幕带（仿直播间）：白字深描边，示例祝福淡一些，真人的祝福亮一些 */
+  .gate-danmaku{position:fixed;top:0;left:0;right:0;height:var(--danmaku-h);z-index:1;overflow:hidden;pointer-events:none;user-select:none;
+    -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 76%,transparent 100%);mask-image:linear-gradient(180deg,#000 0%,#000 76%,transparent 100%)}
+  .gate-danmaku span{position:absolute;left:0;white-space:nowrap;font-family:var(--hand);font-size:clamp(16px,1.6vw,21px);font-weight:600;
+    letter-spacing:.08em;line-height:1;color:rgba(255,255,255,.86);opacity:.72;
+    text-shadow:0 0 2px rgba(70,40,20,.85),0 1px 2px rgba(70,40,20,.55),0 0 7px rgba(70,40,20,.28)}
+  .gate-danmaku span.is-live{color:#FFF1C9;opacity:1}
   /* 喜帖：米色纸面，一粗一细两道金边 */
   .gate-card{--red:#B23A2E;position:relative;flex:0 1 440px;min-width:0;border:1px solid #D9C29A;border-radius:14px;padding:44px 38px 28px;text-align:center;
     background:linear-gradient(180deg,#FFFDF9 0%,#FFF8EC 100%);
@@ -91,7 +101,9 @@
   .gate-art{flex:0 1 auto;min-width:0;height:min(84vh,660px);max-width:46vw;aspect-ratio:1655/1516;margin:0;animation:fade .9s ease both}
   .gate-art img{display:block;width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none}
   @media (max-width:820px){
-    .gate{flex-direction:column;gap:8px;padding:20px 18px 32px}
+    :root{--danmaku-h:96px}
+    /* 窄屏喜帖从顶部开始排，先给弹幕带留出 96px 再放喜帖 */
+    .gate{flex-direction:column;gap:8px;padding:calc(20px + var(--danmaku-h)) 18px 32px}
     .gate-card{flex:none;width:100%;max-width:440px}
     .invite-title-group{writing-mode:horizontal-tb;flex-direction:column;align-items:center}
     .invite-title{font-size:27px;letter-spacing:.08em}
@@ -136,24 +148,27 @@
   .count{color:var(--ink3);font-size:12.5px;margin-left:auto}
   .perf{color:var(--ink3);font-size:12px;text-align:right;padding:0 0 8px;min-height:18px}
 
-  .wall-host{position:relative;padding-bottom:64px}
-  .wall-stage{position:relative;background:var(--paper);border:1px solid var(--line2);border-radius:var(--r);box-shadow:0 40px 80px -60px rgba(90,66,40,.45)}
-  .wall-viewport{position:sticky;top:14px;isolation:isolate}
-  .wall-danmaku{position:absolute;inset-block:0;left:50%;width:100vw;transform:translateX(-50%);z-index:0;
-    overflow:hidden;pointer-events:none;user-select:none}
+  /* 弹幕带：贴在头部栏下面的一条，祝福从右往左飘过（仿直播间）。--danmaku-h 是带子高度 */
+  .wall-stage-wrap{position:relative;width:100vw;height:100dvh}
+  .wall-danmaku{position:absolute;top:var(--wall-header-h,68px);left:0;right:0;height:var(--danmaku-h,132px);z-index:30;
+    overflow:hidden;pointer-events:none;user-select:none;
+    -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 78%,transparent 100%);mask-image:linear-gradient(180deg,#000 0%,#000 78%,transparent 100%)}
   .wall-danmaku span{position:absolute;left:0;white-space:nowrap;font-family:var(--hand);
-    font-size:clamp(15px,2vw,22px);font-weight:600;letter-spacing:.09em;line-height:1;color:rgba(137,94,55,.24)}
-  .wall-danmaku span.is-live{color:rgba(145,77,56,.36)}
+    font-size:clamp(15px,1.6vw,21px);font-weight:600;letter-spacing:.09em;line-height:1;color:rgba(137,94,55,.30)}
+  .wall-danmaku span.is-live{color:rgba(145,77,56,.46)}
   .wall-danmaku span.is-own{color:#8E4B39;outline:1px solid #B96E56;outline-offset:4px;border-radius:4px}
-  .wall-canvas{position:relative;z-index:1;display:block;width:100%;border-radius:var(--r);background:var(--paper)}
-  .wall-empty{position:absolute;left:50%;top:170px;transform:translateX(-50%);text-align:center;color:var(--ink2);font-size:14px;background:var(--paper);padding:14px 22px;border-radius:12px;border:1px solid var(--line);white-space:nowrap}
-  .wall-tip{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);color:var(--ink3);font-size:12px;pointer-events:none}
   .danmaku-compose{margin:0 0 12px;padding:9px 14px;background:#FFFCF6;border:1px solid var(--line2);border-radius:12px}
   .danmaku-compose summary{cursor:pointer;color:var(--ink2);font-size:13.5px}
   .danmaku-compose summary::marker{color:var(--rose)}
   .danmaku-choices{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 4px}
   .danmaku-choices button:disabled{opacity:.57;cursor:default;transform:none}
   .danmaku-choices button.is-own{opacity:1;border-color:#B96E56;background:#FAEDE4;color:#8E4B39}
+  /* 墙上的发送框：挂在头部栏左下方，能写的人才看得见 */
+  .wall-danmaku-compose{position:fixed;left:22px;top:calc(var(--wall-header-h,68px) + 10px);z-index:41;width:min(380px,calc(100vw - 44px));margin:0;
+    background:rgba(255,252,246,.97);box-shadow:0 12px 30px -18px rgba(90,66,40,.45)}
+  @media (max-width:760px){
+    .wall-danmaku-compose{left:14px;width:calc(100vw - 28px)}
+  }
 
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;padding-bottom:64px}
   .card{background:#FFFCF7;border:1px solid var(--line);border-radius:var(--r);padding:20px;min-height:210px;display:flex;flex-direction:column;cursor:pointer;transition:.25s;animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
@@ -696,145 +711,6 @@ function drawItemBody(ctx, it){
   name(it.h / 2 - it.fs * .72, it.fs);
 }
 
-/* ================= 7. 签绘墙 Canvas 视图 ================= */
-function createWallView(host){
-  const stage = document.createElement('div'); stage.className = 'wall-stage';
-  const viewport = document.createElement('div'); viewport.className = 'wall-viewport';
-  const danmakuLayer = document.createElement('div'); danmakuLayer.className = 'wall-danmaku';
-  danmakuLayer.setAttribute('aria-hidden', 'true');
-  const canvas = document.createElement('canvas'); canvas.className = 'wall-canvas';
-  const empty = document.createElement('div'); empty.className = 'wall-empty'; empty.hidden = true;
-  viewport.append(danmakuLayer, canvas); stage.appendChild(viewport); host.append(stage, empty);
-  const ctx = canvas.getContext('2d');
-  let items = [], H = 360, scale = 1, dpr = 1, cssH = 0, raf = 0, hover = null, hi = null, dead = false;
-  let born = new Map(), known = null, frameMs = 0, pattern = null, first = true;
-
-  function makePattern(){
-    const c = document.createElement('canvas'), step = Math.round(22 * dpr);
-    c.width = c.height = step;
-    const g = c.getContext('2d');
-    g.fillStyle = 'rgba(176,141,87,.2)'; g.beginPath(); g.arc(step / 2, step / 2, 1.1 * dpr, 0, 7); g.fill();
-    pattern = ctx.createPattern(c, 'repeat');
-  }
-  function size(){
-    const w = stage.clientWidth || host.clientWidth;
-    if (!w) return;
-    scale = w / WallLayout.W;
-    const nd = Math.min(2, window.devicePixelRatio || 1);
-    if (nd !== dpr || !pattern){ dpr = nd; makePattern(); }
-    const total = Math.max(360, H * scale);
-    stage.style.height = total + 'px';
-    cssH = Math.round(Math.min(total, window.innerHeight - 28));
-    canvas.style.height = cssH + 'px';
-    canvas.width = Math.round(w * dpr); canvas.height = Math.round(cssH * dpr);
-  }
-  function requestDraw(){ if (!raf && !dead) raf = requestAnimationFrame(draw); }
-  function hitTest(px, py){
-    for (let i = items.length - 1; i >= 0; i--){
-      const it = items[i], dx = px - it.x, dy = py - it.y;
-      const c = Math.cos(it.rot), s = Math.sin(it.rot);
-      const rx = dx * c + dy * s, ry = -dx * s + dy * c;
-      if (Math.abs(rx) <= it.w / 2 + 8 && Math.abs(ry) <= it.h / 2 + 8) return it;
-    }
-    return null;
-  }
-  function draw(){
-    raf = 0;
-    const t0 = performance.now();
-    const sr = stage.getBoundingClientRect(), cr = canvas.getBoundingClientRect();
-    const off = Math.max(0, cr.top - sr.top);
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (pattern){ ctx.fillStyle = pattern; ctx.fillRect(0, 0, canvas.width, canvas.height); }
-    ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, -off * dpr * scale);
-    const y0 = off / scale - 260, y1 = (off + cssH) / scale + 260, now = performance.now();
-    let anim = false;
-    for (let i = 0; i < items.length; i++){
-      const it = items[i];
-      if (it.y + it.bh / 2 < y0 || it.y - it.bh / 2 > y1) continue;
-      if (it === hover) continue;                      /* 悬停的最后画，盖在上面 */
-      drawOne(it, now); if (born.has(it.id)) anim = true;
-    }
-    if (hover) drawOne(hover, now);
-    frameMs = performance.now() - t0;
-    if (anim) requestDraw();
-  }
-  function drawOne(it, now){
-    const b = born.get(it.id);
-    let a = 1, k = 1, dy = 0;
-    if (b !== undefined){
-      const p = (now - b) / 620;
-      if (p >= 1) born.delete(it.id);
-      else { a = p; k = .6 + .4 * ease(p); dy = 18 * (1 - p); }
-    }
-    ctx.save();
-    ctx.translate(it.x, it.y + dy); ctx.rotate(it.rot);
-    const dim = hi && !hi.has(it.id);
-    ctx.globalAlpha = dim ? .15 * a : a;
-    if (hi && hi.has(it.id)){
-      ctx.fillStyle = 'rgba(185,110,86,.13)'; ctx.strokeStyle = 'rgba(185,110,86,.6)'; ctx.lineWidth = 1.6;
-      rr(ctx, -it.w / 2 - 9, -it.h / 2 - 7, it.w + 18, it.h + 14, 8); ctx.fill(); ctx.stroke();
-    }
-    if (it === hover){ ctx.shadowColor = 'rgba(70,52,32,.35)'; ctx.shadowBlur = 14; ctx.translate(0, -3); ctx.scale(1.06, 1.06); }
-    ctx.scale(k, k);
-    drawItemBody(ctx, it);
-    ctx.restore();
-  }
-  function rr(c, x, y, w, h, r){
-    c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
-    c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
-  }
-  function toUnits(e){
-    const r = canvas.getBoundingClientRect(), sr = stage.getBoundingClientRect();
-    return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top + Math.max(0, r.top - sr.top)) / scale };
-  }
-  const onMove = e => { if (e.pointerType === 'touch') return; const p = toUnits(e), h = hitTest(p.x, p.y); if (h !== hover){ hover = h; canvas.style.cursor = h ? 'pointer' : ''; requestDraw(); } };
-  const onLeave = () => { if (hover){ hover = null; requestDraw(); } };
-  const onClick = e => { const p = toUnits(e), h = hitTest(p.x, p.y); if (h){ location.hash = '#/p/' + h.id; } };
-  const onScroll = () => requestDraw();
-  const onResize = () => { size(); requestDraw(); };
-  const offImg = ImageCache.onLoad(requestDraw);
-  canvas.addEventListener('pointermove', onMove);
-  canvas.addEventListener('pointerleave', onLeave);
-  canvas.addEventListener('click', onClick);
-  window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', onResize);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(requestDraw);
-
-  return {
-    danmakuLayer,
-    set(list, height, highlight){
-      items = list; H = height;
-      if (known && highlight === null){
-        const now = performance.now();
-        list.forEach(it => { if (!known.has(it.id)) born.set(it.id, now); });
-      }
-      known = new Set(list.map(it => it.id));
-      hi = highlight;
-      const knownH = stage.style.height;
-      size();
-      if (knownH !== stage.style.height && first) window.scrollTo(0, 0);
-      first = false;
-      requestDraw();
-    },
-    show(){ size(); requestDraw(); },
-    setEmpty(text){ empty.textContent = text || ''; empty.hidden = !text; },
-    scrollTo(id){
-      const it = items.find(x => x.id === id);
-      if (!it) return;
-      const sr = stage.getBoundingClientRect();
-      window.scrollTo({ top: window.scrollY + sr.top + it.y * scale - window.innerHeight * .45, behavior: 'smooth' });
-    },
-    frameMs: () => frameMs,
-    requestDraw,
-    destroy(){
-      dead = true; cancelAnimationFrame(raf); offImg();
-      canvas.removeEventListener('pointermove', onMove); canvas.removeEventListener('pointerleave', onLeave); canvas.removeEventListener('click', onClick);
-      window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onResize);
-    }
-  };
-}
-
 /* ================= 8. 手绘画板 ================= */
 function createPad(canvas, onChange){
   const ctx = canvas.getContext('2d');
@@ -949,13 +825,6 @@ function topHTML(title, sub, backHref, right){
 }
 function avatarHTML(name, cls){ return '<div class="avatar ' + (cls || '') + '" style="background:' + colorFor(name) + '">' + esc(firstChar(name)) + '</div>'; }
 function pillHTML(status){ return '<span class="pill ' + (status === 'pending' ? 'wait' : status === 'approved' ? 'live' : 'off') + '">' + STATUS_TEXT[status] + '</span>'; }
-function cardHTML(e){
-  return '<article class="card" data-id="' + e.id + '">' +
-    '<div class="card-top">' + avatarHTML(e.name) + '<div><div class="card-name">' + esc(e.name) + (e.pick ? ' <span class="tag">精选</span>' : '') + '</div><div class="card-uid">' + (e.uid ? 'UID ' + esc(e.uid) : '未填 UID') + '</div></div></div>' +
-    (e.msg ? '<p class="card-msg">' + esc(e.msg) + '</p>' : '<div style="flex:1"></div>') +
-    (e.draw ? '<div class="card-draw"><img src="' + e.draw.url + '" alt="手绘"></div>' : '') +
-    '<div class="card-foot"><span>' + esc(e.city || '城市未识别') + (e.years ? ' · 陪伴 ' + e.years + ' 年' : '') + '</span><span>' + shortDate(e.date) + '</span></div></article>';
-}
 function scCardHTML(e){
   const isReal = e.id && !String(e.id).startsWith('sim-');
   const isPicked = !!e.pick;
@@ -979,25 +848,32 @@ function notFound(msg){
 }
 
 /* ================= 10. 登录页 ================= */
-function mountGate(){
+// home = 从签绘墙「回到主页」进来的：已经登录的人也能看这一页，按钮换成「进入签绘墙」，不会再被送走
+function mountGate(home){
   document.title = '致' + CONFIG.person + ' · 新婚喜帖';
   const state = Store.get(), login = new URLSearchParams(location.search).get('login');
-  const hint = login === 'failed' ? 'QQ 登录未完成，请重新尝试。'
+  const back = !!home && state.loggedIn;
+  const hint = back ? '' : login === 'failed' ? 'QQ 登录未完成，请重新尝试。'
     : state.qqEnabled ? '' : '当前地址尚未配置 QQ 登录。';
   if (login) history.replaceState(null, '', '/' + location.hash);
-  pageShell('<div class="gate"><div class="gate-card">' +
+  pageShell('<div class="gate' + (back ? ' is-home' : '') + '">' +
+    // 顶部弹幕带：仿直播间，祝福从右往左飘过（只看，发弹幕在签绘墙里）
+    '<div class="gate-danmaku" id="gateDanmaku" aria-hidden="true"></div>' +
+    '<div class="gate-card">' +
     '<div class="invite-title-group"><h1 class="invite-title">' + esc(CONFIG.person) + '<em>·新婚快乐</em></h1></div>' +
     '<div class="invite-actions">' +
-    (state.qqEnabled ? '<a class="btn btn-primary" href="/auth/qq">使用 QQ 登录</a>' : '') +
-    '<button type="button" class="btn btn-ghost" data-guest>以访客身份进入，只看不写</button></div>' +
+    (back ? '<a class="btn btn-primary" href="#/wall">进入签绘墙</a><button type="button" class="btn btn-ghost" data-logout>退出并登录</button>'
+      : (state.qqEnabled ? '<a class="btn btn-primary" href="/auth/qq">使用 QQ 登录</a>' : '') +
+        '<button type="button" class="btn btn-ghost" data-guest>以访客身份进入，只看不写</button>') + '</div>' +
     (hint ? '<div class="hint">' + esc(hint) + '</div>' : '') +
     // 测试账号只在本地演示模式渲染；正式环境 localDemo 为 false，这一段不会出现在页面里
-    (state.localDemo ? '<div class="gate-demo-label">本机调试账号</div>' +
+    (!back && state.localDemo ? '<div class="gate-demo-label">本机调试账号</div>' +
       '<div class="gate-demo" id="demoLogins"><button class="btn" data-account="guest-a">本地测试 A</button><button class="btn" data-account="guest-b">本地测试 B</button><button class="btn" data-account="admin">本地测试管理员</button></div>' : '') +
     '<div class="seal" aria-hidden="true">囍</div>' +
     '</div>' +
     '<figure class="gate-art"><img src="/static/login-bg.jpg" width="1655" height="1516" alt="两个人手牵手的 Q 版插画，背后是一颗粉色爱心" draggable="false"></figure>' +
     '</div>');
+  const danmaku = mountDanmaku(document.getElementById('gateDanmaku'), null, null, state.ui, { lanes: 3 });
   document.getElementById('demoLogins')?.addEventListener('click', async e => {
     const button = e.target.closest('[data-account]');
     if (!button) return;
@@ -1009,7 +885,7 @@ function mountGate(){
     } catch (error) { toast(error.message); }
     finally { button.disabled = false; }
   });
-  document.querySelector('.gate [data-guest]').addEventListener('click', async event => {
+  document.querySelector('.gate [data-guest]')?.addEventListener('click', async event => {
     const button = event.currentTarget;
     button.disabled = true;
     try {
@@ -1018,7 +894,7 @@ function mountGate(){
     } catch (error) { toast(error.message); }
     finally { button.disabled = false; }
   });
-  return {};
+  return { destroy(){ danmaku.destroy(); } };
 }
 
 /* ================= 10b. 核对 QQ 号 ================= */
@@ -1079,7 +955,7 @@ const mockDanmaku = (() => {
   return greetings.flatMap(greeting => wishes.map(wish => ({ text: greeting + '，' + wish + '！' })));
 })();
 
-function createDanmakuStream(layer){
+function createDanmakuStream(layer, options = {}){
   const lanes = [];
   let dimensions = '', playing = false, demoIndex = 0, liveIndex = 0, cycle = 0;
   let initialized = false, ownId = null, live = [], pending = [];
@@ -1130,7 +1006,8 @@ function createDanmakuStream(layer){
     });
     layer.replaceChildren();
     if (!visible) return;
-    const count = Math.min(24, Math.ceil(height / 82));
+    // 传了 lanes 就固定几行（顶部弹幕带）；不传按高度铺满整面
+    const count = options.lanes || Math.min(24, Math.ceil(height / 82));
     const rowHeight = height / count;
     for (let i = 0; i < count; i++){
       const top = Math.max(0, Math.round((i + .5) * rowHeight - 11));
@@ -1179,29 +1056,35 @@ function createDanmakuStream(layer){
   };
 }
 
-function mountDanmaku(layer, toggle, composer, preferences){
-  const stream = createDanmakuStream(layer);
-  const summary = composer.querySelector('summary');
-  const choices = composer.querySelector('.danmaku-choices');
-  const status = composer.querySelector('[role="status"]');
+// toggle / composer 可以不传：只看不能发（登录页）。墙上传了才是显示开关 + 发送框。
+function mountDanmaku(layer, toggle, composer, preferences, options = {}){
+  const stream = createDanmakuStream(layer, options);
+  const summary = composer ? composer.querySelector('summary') : null;
+  const choices = composer ? composer.querySelector('.danmaku-choices') : null;
+  const status = composer ? composer.querySelector('[role="status"]') : null;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let scatter = true, canWrite = false, active = true, sending = false, version = 0;
+  let shown = true, canWrite = false, active = true, sending = false, version = 0;
   let feed = null, signature = '', composerInitialized = false;
 
   function display(){
     const enabled = preferences.danmaku ?? !reducedMotion.matches;
-    toggle.textContent = enabled ? '隐藏弹幕' : '显示弹幕';
-    toggle.hidden = !scatter;
-    composer.hidden = !scatter || !canWrite;
-    if (!composer.hidden && feed && !composerInitialized){
-      composer.open = feed.sent.length === 0;
-      composerInitialized = true;
+    if (toggle){
+      toggle.textContent = enabled ? '隐藏弹幕' : '显示弹幕';
+      toggle.hidden = !shown;
     }
-    stream.setPlaying(scatter && enabled);
+    if (composer){
+      // 墙上默认收起，只留一行「发一条祝福弹幕」，免得一来就盖住墙
+      composer.hidden = !shown || !canWrite;
+      if (!composer.hidden && feed && !composerInitialized){
+        composer.open = false;
+        composerInitialized = true;
+      }
+    }
+    stream.setPlaying(shown && enabled);
   }
 
   function render(){
-    if (!feed) return;
+    if (!feed || !composer) return;
     const fingerprint = sending + ':' + feed.sent.join(',');
     if (fingerprint === signature) return;
     signature = fingerprint;
@@ -1229,11 +1112,11 @@ function mountDanmaku(layer, toggle, composer, preferences){
       const data = await (await api('/api/danmaku')).json();
       if (active && requestId === version) apply(data);
     } catch {
-      if (active && !feed) status.textContent = '暂时无法加载祝福，请稍后重试。';
+      if (composer && active && !feed) status.textContent = '暂时无法加载祝福，请稍后重试。';
     }
   }
 
-  choices.addEventListener('click', async event => {
+  if (choices) choices.addEventListener('click', async event => {
     const button = event.target.closest('[data-phrase]');
     if (!button || button.disabled || sending || !canWrite) return;
     const editing = feed.sent.length > 0;
@@ -1253,16 +1136,17 @@ function mountDanmaku(layer, toggle, composer, preferences){
       if (refreshNeeded) refresh();
     }
   });
-  toggle.addEventListener('click', () => {
+  if (toggle) toggle.addEventListener('click', () => {
     preferences.danmaku = !(preferences.danmaku ?? !reducedMotion.matches);
     display();
   });
-  composer.addEventListener('toggle', () => { if (composer.open && !feed) refresh(); });
+  if (composer) composer.addEventListener('toggle', () => { if (composer.open && !feed) refresh(); });
   reducedMotion.addEventListener('change', display);
+  // 每 15 秒拉一次最新祝福；页面在后台时 refresh 自己会跳过
   const timer = setInterval(refresh, 15000);
   refresh();
   return {
-    sync(state){ scatter = state.ui.mode === 'scatter'; canWrite = state.canWrite; display(); },
+    sync(state, visible){ shown = visible !== false; canWrite = state.canWrite; display(); },
     destroy(){ active = false; clearInterval(timer); reducedMotion.removeEventListener('change', display); stream.destroy(); }
   };
 }
@@ -1287,126 +1171,27 @@ function listVisible(s){
 }
 function mountWall(){
   document.title = '签绘墙 · 致' + CONFIG.person;
-  const s = Store.get();
-  pageShell('<section class="hero"><div class="wrap">' + ornamentHTML() + '<h1>' + esc(CONFIG.person) + '，新婚快乐</h1><p class="sub">两千个人的名字和画，都在这里</p></div></section>' +
-    '<div class="wrap"><div class="toolbar">' +
-    '<label class="search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#A2968A" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="q" placeholder="搜昵称、UID、城市或一句话" value="' + esc(s.ui.q) + '"></label>' +
-    '<div class="tabs" id="modeTabs"><button class="tab ' + (s.ui.mode === 'scatter' ? 'active' : '') + '" data-mode="scatter">签绘墙</button><button class="tab ' + (s.ui.mode === 'grid' ? 'active' : '') + '" data-mode="grid">整齐</button></div>' +
-    '<div class="tools" id="tools"></div><a class="chip" href="#/spatial">3D / 2D</a><button class="chip" type="button" id="danmakuToggle"></button><div class="count" id="count"></div></div><div class="perf" id="perf"></div>' +
-    '<details class="danmaku-compose" id="danmakuCompose" hidden><summary>发一条祝福弹幕</summary>' +
-    '<div class="danmaku-choices"></div><div class="hint" role="status">正在加载祝福…</div></details>' +
-    '<div id="scatterHost" class="wall-host"><div class="wall-tip">在墙上滚一滚 · 点任意一笔看全文</div></div>' +
-    '<div id="gridHost" class="grid" style="display:none"></div></div>' + footerHTML());
-  const scatterHost = document.getElementById('scatterHost'), gridHost = document.getElementById('gridHost');
-  const tip = scatterHost.querySelector('.wall-tip');
-  const view = createWallView(scatterHost);
-  const danmaku = mountDanmaku(view.danmakuLayer, document.getElementById('danmakuToggle'),
-    document.getElementById('danmakuCompose'), s.ui);
-  let lastSim = s.ui.sim, gridSig = '', sentinel = null, shown = 0, gridList = [];
-  const pad = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-
-  function toolsHTML(st){
-    if (st.ui.mode === 'scatter'){
-      return '<button class="chip ' + (st.ui.pickOnly ? 'on' : '') + '" data-act="pick">只看精选</button>' +
-        '<button class="chip ' + (st.ui.sim === 120 ? 'on' : '') + '" data-act="sim120">模拟 120 人</button>' +
-        '<button class="chip ' + (st.ui.sim === 2000 ? 'on' : '') + '" data-act="sim2000">模拟 2000 人</button>';
-    }
-    return '<div class="tabs" style="background:#EFE4D2">' +
-      '<button class="tab ' + (st.ui.sort === 'new' ? 'active' : '') + '" data-sort="new">最新</button>' +
-      '<button class="tab ' + (st.ui.sort === 'pick' ? 'active' : '') + '" data-sort="pick">精选</button>' +
-      '<button class="tab ' + (st.ui.sort === 'random' ? 'active' : '') + '" data-sort="random">随机</button></div>';
-  }
-  function renderGrid(st){
-    const list = listVisible(st);
-    const sig = st.ui.mode + '|' + list.map(e => e.id + ':' + e.revision).join(',');
-    if (sig === gridSig) return;
-    gridSig = sig; gridList = list; shown = 0;
-    gridHost.innerHTML = '';
-    if (!list.length){ gridHost.innerHTML = '<div class="empty-box" style="grid-column:1/-1">' + (st.ui.q ? '没找到「' + esc(st.ui.q) + '」' : '还没有内容') + (st.canWrite ? '<br><a class="btn btn-primary" href="#/write">我来写第一句</a>' : '') + '</div>'; return; }
-    more();
-  }
-  function more(){
-    const frag = document.createElement('div');
-    frag.style.display = 'contents';
-    frag.innerHTML = gridList.slice(shown, shown + 48).map(cardHTML).join('');
-    gridHost.appendChild(frag);
-    shown += 48;
-    if (shown < gridList.length){ if (!sentinel){ sentinel = document.createElement('div'); sentinel.style.cssText = 'height:10px;grid-column:1/-1'; gridHost.appendChild(sentinel);
-        new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) more(); }, { rootMargin: '600px' }).observe(sentinel); } }
-    else if (sentinel){ sentinel.remove(); sentinel = null; }
-  }
-  function sync(st, scrollFirst){
-    const approved = st.entries.filter(e => e.status === 'approved');
-    const sims = st.ui.sim ? Sim.entries(st.ui.sim) : [];
-    const t0 = performance.now();
-    WallLayout.add(approved.concat(sims));
-    const keep = new Set(approved.map(e => e.id)); sims.forEach(e => keep.add(e.id));
-    WallLayout.retain(keep);
-    const tLayout = performance.now() - t0;
-    if (st.ui.sim !== lastSim){ lastSim = st.ui.sim; window.scrollTo(0, 0); }
-    const visible = listVisible(st);
-    st.ui.listIds = visible.map(e => e.id);
-    const filtering = !!(st.ui.q.trim() || st.ui.pickOnly);
-    const hi = filtering ? new Set(visible.map(e => e.id)) : null;
-    if (st.ui.mode === 'scatter'){
-      view.set(WallLayout.items(), WallLayout.H(), hi);
-      view.setEmpty(filtering && !visible.length ? '没找到「' + st.ui.q + '」' : '');
-      if (scrollFirst && visible.length) view.scrollTo(visible[0].id);
-    } else { renderGrid(st); view.set(WallLayout.items(), WallLayout.H(), null); }
-    document.getElementById('count').textContent = pad(approved.length) + ' 位已上墙' +
-      (st.isAdmin ? ' · ' + st.entries.filter(e => e.status === 'pending').length + ' 条待审' : '');
-    document.getElementById('perf').textContent = st.ui.sim ? '排版 ' + WallLayout.items().length + ' 条用时 ' + tLayout.toFixed(0) + ' ms · 上一帧绘制 ' + view.frameMs().toFixed(1) + ' ms' : '';
-    requestAnimationFrame(() => { if (st.ui.sim) document.getElementById('perf').textContent = '排版 ' + WallLayout.items().length + ' 条用时 ' + tLayout.toFixed(0) + ' ms · 上一帧绘制 ' + view.frameMs().toFixed(1) + ' ms'; });
-    document.getElementById('tools').innerHTML = toolsHTML(st);
-    document.getElementById('modeTabs').querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.mode === st.ui.mode));
-    scatterHost.style.display = st.ui.mode === 'scatter' ? '' : 'none';
-    gridHost.style.display = st.ui.mode === 'grid' ? '' : 'none';
-    tip.style.display = filtering ? 'none' : '';
-    danmaku.sync(st);
-  }
-  window.__bwWallView = view;   /* 仅供自检脚本使用 */
-  sync(s, false);
-  if (s.ui.q.trim()) setTimeout(() => { const v = listVisible(Store.get()); if (v.length) view.scrollTo(v[0].id); }, 60);
-
-  let debounce = 0;
-  document.getElementById('q').addEventListener('input', e => {
-    clearTimeout(debounce);
-    debounce = setTimeout(() => { Store.get().ui.q = e.target.value; sync(Store.get(), true); }, 140);
-  });
-  document.getElementById('modeTabs').addEventListener('click', e => {
-    const b = e.target.closest('.tab'); if (!b) return;
-    Store.get().ui.mode = b.dataset.mode;
-    sync(Store.get(), false);
-    if (b.dataset.mode === 'scatter') view.show();
-  });
-  document.getElementById('tools').addEventListener('click', e => {
-    const b = e.target.closest('[data-act],[data-sort]'); if (!b) return;
-    const st = Store.get();
-    if (b.dataset.sort){ st.ui.sort = b.dataset.sort; st.ui.randomOrder = null; }
-    else if (b.dataset.act === 'pick') st.ui.pickOnly = !st.ui.pickOnly;
-    else if (b.dataset.act === 'sim120') st.ui.sim = st.ui.sim === 120 ? 0 : 120;
-    else if (b.dataset.act === 'sim2000') st.ui.sim = st.ui.sim === 2000 ? 0 : 2000;
-    sync(st, true);
-  });
-  gridHost.addEventListener('click', e => { const c = e.target.closest('.card'); if (c) location.hash = '#/p/' + c.dataset.id; });
-  const un = Store.subscribe(st => sync(st, false));
-  return { destroy(){ un(); danmaku.destroy(); view.destroy(); if (sentinel) sentinel.remove(); } };
-}
-
-function mountSpatialWall(){
-  document.title = '3D／2D 签绘墙 · 致' + CONFIG.person;
   document.body.classList.add('page-wall');
   const s = Store.get();
-  const accountLinks = s.canWrite
+  // 「管理」菜单 = 原来页脚的三种身份：访客只看不写；登录了但还没核对；核对过的填写者
+  const menu = s.canWrite
     ? '<a class="wall-dropdown-item" href="#/write">写或修改签名</a>' +
       '<a class="wall-dropdown-item" href="#/mine">我的签名</a>' +
       '<a class="wall-dropdown-item" href="#/banner">打印与导出</a>' +
-      '<a class="wall-dropdown-item" href="#/admin">管理员入口</a>'
-    : (s.code ? '<a class="wall-dropdown-item" href="#/verify">核对 QQ 号</a>' : '');
+      '<a class="wall-dropdown-item" href="#/admin">管理员入口</a>' +
+      '<button type="button" class="wall-dropdown-item" data-logout>退出登录</button>'
+    : s.code
+      ? '<span class="wall-dropdown-note">还没核对 QQ 号，暂时只能浏览</span>' +
+        '<a class="wall-dropdown-item" href="#/verify">去核对 QQ 号</a>' +
+        '<button type="button" class="wall-dropdown-item" data-logout>退出登录</button>'
+      : '<span class="wall-dropdown-note">访客模式 · 只看不写</span>' +
+        '<button type="button" class="wall-dropdown-item" data-logout>退出并登录</button>';
+  const manageLabel = s.canWrite ? '管理' : s.code ? '去核对' : '访客模式';
   pageShell(
-    '<header class="wall-topbar">' +
+    '<header class="wall-topbar" id="wallHeader">' +
       '<div class="wall-topbar-left">' +
-        '<a class="wall-pill" href="#/wall">返回签绘墙</a>' +
+        '<span class="wall-brand"><span class="wall-brand-seal" aria-hidden="true">囍</span><span class="wall-brand-text">' + esc(CONFIG.person) + ' · 新婚快乐</span></span>' +
+        '<a class="wall-pill wall-home" href="#/home" title="回到主页"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>回到主页</a>' +
         '<label class="wall-search-pill' + (s.ui.q.trim() ? ' has-value' : '') + '" id="searchPill">' +
           '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' +
           '<input type="search" id="q" placeholder="搜昵称、城市或祝福" value="' + esc(s.ui.q) + '">' +
@@ -1431,21 +1216,28 @@ function mountSpatialWall(){
           '</div></div>' +
         '</div>' +
         '<span class="wall-pill wall-count-pill" id="count"></span>' +
+        '<button type="button" class="wall-pill" id="danmakuToggle"></button>' +
         '<div class="wall-dropdown" id="manageMenu">' +
-          '<button type="button" class="wall-pill" id="manageBtn">管理</button>' +
+          '<button type="button" class="wall-pill" id="manageBtn">' + manageLabel + '</button>' +
           '<div class="wall-dropdown-panel"><div class="wall-dropdown-menu">' +
-            accountLinks +
-            '<button type="button" class="wall-dropdown-item" data-logout>退出登录</button>' +
+            menu +
           '</div></div>' +
         '</div>' +
       '</div>' +
     '</header>' +
-    '<div id="scatterHost" class="wall-full-host"><div class="wall-3d2d-empty">正在加载空间签绘墙…</div></div>' +
-    '<div id="gridHost" class="wall-list-grid" style="display:none"></div>'
+    '<div class="wall-stage-wrap">' +
+      '<div id="scatterHost" class="wall-full-host"><div class="wall-3d2d-empty">正在加载签绘墙…</div></div>' +
+      '<div class="wall-danmaku" id="danmakuLayer" aria-hidden="true"></div>' +
+    '</div>' +
+    '<div id="gridHost" class="wall-list-grid" style="display:none"></div>' +
+    '<details class="danmaku-compose wall-danmaku-compose" id="danmakuCompose" hidden><summary>发一条祝福弹幕</summary>' +
+    '<div class="danmaku-choices"></div><div class="hint" role="status">正在加载祝福…</div></details>'
   );
 
   const scatterHost = document.getElementById('scatterHost');
+  const stageWrap = scatterHost.parentElement;
   const gridHost = document.getElementById('gridHost');
+  const header = document.getElementById('wallHeader');
   const searchPill = document.getElementById('searchPill');
   const dimTabs = document.getElementById('dimTabs');
   const modeTabs = document.getElementById('modeTabs');
@@ -1454,6 +1246,13 @@ function mountSpatialWall(){
   const simBtn = document.getElementById('simBtn');
   const manageMenu = document.getElementById('manageMenu');
   const manageBtn = document.getElementById('manageBtn');
+  const danmaku = mountDanmaku(document.getElementById('danmakuLayer'), document.getElementById('danmakuToggle'),
+    document.getElementById('danmakuCompose'), s.ui, { lanes: 3 });
+  // 头部栏有多高，弹幕带、列表、发送框就从哪里开始（手机上按钮会换行，高度不定）
+  const fitHeader = () => document.body.style.setProperty('--wall-header-h', header.offsetHeight + 'px');
+  const headerObserver = new ResizeObserver(fitHeader);
+  headerObserver.observe(header);
+  fitHeader();
   let view = null, gridSig = '', sentinel = null, shown = 0, gridList = [];
   const pad = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
@@ -1467,7 +1266,7 @@ function mountSpatialWall(){
         Store.get().ui.wallDim = dim;
         dimTabs.querySelectorAll('[data-dim]').forEach(b => b.classList.toggle('active', b.dataset.dim === dim));
       },
-      onSelect(entry){ location.hash = '#/p/' + entry.id + '/spatial'; }
+      onSelect(entry){ location.hash = '#/p/' + entry.id; }
     });
     if (!view.supports3D){
       const button = dimTabs.querySelector('[data-dim="3d"]');
@@ -1537,16 +1336,18 @@ function mountSpatialWall(){
     simBtn.textContent = st.ui.sim ? '模拟 ' + st.ui.sim + ' 人' : '模拟';
     simMenu.querySelectorAll('[data-sim]').forEach(b => b.classList.toggle('is-selected', Number(b.dataset.sim) === (st.ui.sim || 0)));
 
-    scatterHost.style.display = isList ? 'none' : '';
+    // 列表模式下整块舞台（含弹幕层）都要藏起来，不然它 100dvh 的高度会把列表顶到首屏之外
+    stageWrap.style.display = isList ? 'none' : '';
     gridHost.style.display = isList ? '' : 'none';
+    danmaku.sync(st, !isList);
   }
   sync(s);
   import('/static/wall/wall3d2d.js').then(({ createWall3D2DView }) => {
     mountSpatialView(createWall3D2DView);
   }).catch(error => {
-    console.error('Could not load the spatial signature wall.', error);
+    console.error('Could not load the signature wall.', error);
     const loading = scatterHost.querySelector('.wall-3d2d-empty');
-    if (loading) loading.textContent = '空间签绘墙加载失败，请返回签绘墙。';
+    if (loading) loading.textContent = '签绘墙加载失败，请刷新页面。';
   });
 
   let debounce = 0;
@@ -1599,15 +1400,18 @@ function mountSpatialWall(){
     const c = e.target.closest('.sc-card');
     if (!c) return;
     const id = c.dataset.id;
-    if (id && !id.startsWith('sim-')) location.hash = '#/p/' + id + '/spatial';
+    if (id && !id.startsWith('sim-')) location.hash = '#/p/' + id;
   });
   const un = Store.subscribe(st => sync(st));
   return {
     destroy(){
       document.body.classList.remove('page-wall', 'wall-mode-list');
+      document.body.style.removeProperty('--wall-header-h');
+      headerObserver.disconnect();
       document.removeEventListener('click', onDocClick);
       clearTimeout(debounce);
       un();
+      danmaku.destroy();
       if (view) view.destroy();
       if (sentinel) sentinel.remove();
     }
@@ -1615,13 +1419,11 @@ function mountSpatialWall(){
 }
 
 /* ================= 12. 详情页 ================= */
-function mountDetail(id, from){
+function mountDetail(id){
   const s = Store.get(), e = Store.byId(id);
   if (!e || e.status === 'deleted') return notFound('这条祝福不存在或已被删除');
-  // 从 3D／2D 墙点进来就回 3D／2D 墙，不然会被送回落差很大的旧墙
-  const spatial = from === 'spatial';
-  const back = spatial ? '#/spatial' : '#/wall';
-  const link = next => '#/p/' + next + (spatial ? '/spatial' : '');
+  const back = '#/wall';
+  const link = next => '#/p/' + next;
   document.title = e.name + ' 的祝福 · 致' + CONFIG.person;
   const approved = s.entries.filter(x => x.status === 'approved').map(x => x.id);
   const list = s.ui.listIds.filter(x => approved.indexOf(x) >= 0);
@@ -2231,7 +2033,7 @@ function mountReadOnly(){
 }
 function route(){
   const h = location.hash.replace(/^#\/?/, ''), parts = h.split('/');
-  const path = parts[0] || '', arg = parts[1] || '', from = parts[2] || '';
+  const path = parts[0] || '', arg = parts[1] || '';
   const s = Store.get();
   if (path && !s.loggedIn){ location.hash = '#/'; return; }
   if (!path && s.loggedIn){ location.hash = '#/wall'; return; }
@@ -2239,9 +2041,11 @@ function route(){
   page = null;
   switch (path){
     case '': page = mountGate(); break;
+    case 'home': page = mountGate(true); break;
     case 'wall': page = mountWall(); break;
-    case 'spatial': page = mountSpatialWall(); break;
-    case 'p': page = mountDetail(arg, from); break;
+    // 旧地址 #/spatial 和 #/p/:id/spatial 仍然能用，统一进同一面墙
+    case 'spatial': location.hash = '#/wall'; return;
+    case 'p': page = mountDetail(arg); break;
     case 'verify':
       if (!s.code || s.canWrite){ location.hash = '#/wall'; return; }
       page = mountVerify(); break;

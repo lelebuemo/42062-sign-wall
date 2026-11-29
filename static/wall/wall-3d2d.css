@@ -14,19 +14,21 @@ body.page-wall.wall-mode-list {
   overflow-y: auto;
 }
 
+/* ================= Header Bar ================= */
 .wall-topbar {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   z-index: 40;
-  padding: 16px 22px;
+  padding: 12px 22px;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
-  pointer-events: none;
-  background: linear-gradient(180deg, rgba(251, 245, 234, 0.92) 0%, rgba(251, 245, 234, 0) 100%);
+  background-color: rgba(251, 245, 234, 0.94);
+  border-bottom: 1px solid rgba(226, 214, 194, 0.95);
+  backdrop-filter: blur(10px);
 }
 
 .wall-topbar-left,
@@ -34,12 +36,58 @@ body.page-wall.wall-mode-list {
   display: flex;
   align-items: center;
   gap: 8px;
-  pointer-events: auto;
+  min-width: 0;
 }
 
 .wall-topbar-right {
   flex-wrap: wrap;
   justify-content: flex-end;
+}
+
+/* 品牌名 + 回到主页：始终在头部最左边，手机上也不会被挤走 */
+.wall-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 4px;
+  white-space: nowrap;
+  font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", Georgia, serif;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: #2b2521;
+}
+
+.wall-brand-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background-color: #b23a2e;
+  color: #fff6ef;
+  font-size: 13px;
+  letter-spacing: 0;
+  transform: rotate(-8deg);
+}
+
+.wall-home {
+  color: #8e4b39;
+  border-color: rgba(185, 110, 86, 0.55);
+}
+
+.wall-home:hover {
+  border-color: #b96e56;
+  background-color: #fffaf3;
+}
+
+.wall-dropdown-note {
+  display: block;
+  padding: 8px 14px 4px;
+  font-size: 12.5px;
+  color: #6e6459;
+  white-space: nowrap;
 }
 
 /* Brighter White Pill & Circle Controls */
@@ -568,7 +616,7 @@ body.page-wall.wall-mode-list {
   width: 100%;
   min-height: 100dvh;
   background-color: #fbf5ea;
-  padding: 78px 24px 48px;
+  padding: calc(var(--wall-header-h, 68px) + 24px) 24px 48px;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
   align-content: start;
@@ -588,13 +636,32 @@ body.page-wall.wall-mode-list {
 }
 
 @media (max-width: 760px) {
+  :root {
+    --danmaku-h: 96px;
+  }
+
   .wall-topbar {
-    padding: 12px 14px;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 10px 14px;
     gap: 8px;
+  }
+
+  .wall-topbar-left {
+    gap: 6px;
   }
 
   .wall-topbar-right {
     gap: 6px;
+    justify-content: flex-start;
+  }
+
+  .wall-brand-text {
+    display: none;
+  }
+
+  .wall-search-pill {
+    margin-left: auto;
   }
 
   .wall-pill,
@@ -635,7 +702,7 @@ body.page-wall.wall-mode-list {
   }
 
   .wall-list-grid {
-    padding: 104px 14px 36px;
+    padding: calc(var(--wall-header-h, 130px) + 14px) 14px 36px;
     grid-template-columns: 1fr;
     gap: 14px;
   }

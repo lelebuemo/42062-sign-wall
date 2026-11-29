@@ -785,7 +785,9 @@ def create_app(overrides=None):
 
     @app.get("/api/danmaku")
     def read_danmaku():
-        owner = user()
+        # 登录页顶部也飘弹幕，所以没登录的人也能读；写接口仍然要核对过
+        value = g.session
+        owner = value["owner"] if value else None
         db = database()
         db.execute("BEGIN")
         return jsonify(danmaku_feed(db, owner))
