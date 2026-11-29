@@ -44,34 +44,7 @@ body.page-wall.wall-mode-list {
   justify-content: flex-end;
 }
 
-/* 品牌名 + 回到主页：始终在头部最左边，手机上也不会被挤走 */
-.wall-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-right: 4px;
-  white-space: nowrap;
-  font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", Georgia, serif;
-  font-size: 14.5px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  color: #2b2521;
-}
-
-.wall-brand-seal {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background-color: #b23a2e;
-  color: #fff6ef;
-  font-size: 13px;
-  letter-spacing: 0;
-  transform: rotate(-8deg);
-}
-
+/* 回到主页：始终在头部最左边，手机上也不会被挤走 */
 .wall-home {
   color: #8e4b39;
   border-color: rgba(185, 110, 86, 0.55);
@@ -636,10 +609,6 @@ body.page-wall.wall-mode-list {
 }
 
 @media (max-width: 760px) {
-  :root {
-    --danmaku-h: 96px;
-  }
-
   .wall-topbar {
     flex-direction: column;
     align-items: stretch;
@@ -654,10 +623,6 @@ body.page-wall.wall-mode-list {
   .wall-topbar-right {
     gap: 6px;
     justify-content: flex-start;
-  }
-
-  .wall-brand-text {
-    display: none;
   }
 
   .wall-search-pill {
