@@ -9,6 +9,7 @@ import os
 import re
 import secrets
 import sqlite3
+import sys
 import time
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -290,7 +291,6 @@ def create_app(overrides=None):
         QQ_REDIRECT_URI=os.environ.get("QQ_REDIRECT_URI", ""),
         GEOIP_DB=os.environ.get("GEOIP_DB", ""),
         TRUSTED_PROXY_IP=os.environ.get("TRUSTED_PROXY_IP", ""),
-        ADMIN_PASSWORD=os.environ.get("SIGNWALL_ADMIN_PASSWORD", ""),
         ROSTER=os.environ.get("SIGNWALL_ROSTER", ""),
         LOCAL_DEMO=os.environ.get("SIGNWALL_LOCAL_DEMO") == "1",
         MAX_CONTENT_LENGTH=512 * 1024,
@@ -299,6 +299,7 @@ def create_app(overrides=None):
     config = app.config
     default_dir = ROOT / "data" / ("demo" if config["LOCAL_DEMO"] else "live")
     data_dir = Path(config["DATA_DIR"] or default_dir)
+    config["DB_PATH"] = str(data_dir / "signwall.sqlite3")
     drawings_dir = data_dir / "drawings"
     drawings_dir.mkdir(parents=True, exist_ok=True)
     secret_path = data_dir / "ownership.key"
@@ -429,7 +430,7 @@ def create_app(overrides=None):
             prune(sessions)
             sessions.pop(request.cookies.get(session_name), None)
             sessions[token] = {"owner": owner, "expires": time.monotonic() + SESSION_TTL,
-                               "admin_after": 0, "verify_after": 0, "verify_misses": 0}
+                               "verify_after": 0, "verify_misses": 0}
         response.set_cookie(session_name, token, max_age=SESSION_TTL,
                             httponly=True, samesite="Lax", secure=secure_cookie())
         return response
@@ -646,28 +647,6 @@ def create_app(overrides=None):
         response = jsonify(ok=True)
         response.delete_cookie(session_name, secure=secure_cookie(), httponly=True, samesite="Lax")
         return response
-
-    @app.post("/api/admin/login")
-    def admin_login():
-        owner = user()
-        if owner is None:
-            abort(403, "访客不能登录管理台。")
-        password = body().get("password")
-        if not config["ADMIN_PASSWORD"]:
-            abort(403, "尚未设置管理密码。")
-        with lock:
-            if g.session["admin_after"] > time.monotonic():
-                abort(429, "请稍后再试。")
-            g.session["admin_after"] = time.monotonic() + 3
-        if not isinstance(password, str) or not hmac.compare_digest(
-                password.encode(), config["ADMIN_PASSWORD"].encode()
-        ):
-            abort(403, "管理密码不正确。")
-        # 输对管理密码 = 把当前账号登记为管理员（之后可以在管理台里移除）
-        with write() as db:
-            db.execute("INSERT OR IGNORE INTO admins (owner_key, note, created_at) VALUES (?, '管理密码验证', ?)",
-                       (owner, utc_now()))
-        return jsonify(ok=True)
 
     def account_by_code(code):
         # 识别码 = 账号码的前 12 位，只是给人抄写用的简写
@@ -1034,6 +1013,65 @@ def create_app(overrides=None):
     return app
 
 
+def admin_cli(app, argv):
+    """在服务器上直接管理管理员，不通过网络、不需要任何密码。
+
+    第一个管理员只能这样产生：让对方先 QQ 登录一次，拿到他页面上的 12 位识别码，
+    再在服务器上跑 --grant-admin。之后的人可以由现任管理员在管理台里添加。
+    """
+    import argparse
+
+    parser = argparse.ArgumentParser(
+        prog="app.py", description="签绘墙管理员管理（直接读写服务器上的数据库）")
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument("--list-admins", action="store_true", help="列出当前所有管理员")
+    group.add_argument("--grant-admin", metavar="识别码", help="把某个账号设为管理员")
+    group.add_argument("--revoke-admin", metavar="识别码", help="取消某个账号的管理员身份")
+    args = parser.parse_args(argv)
+
+    db = sqlite3.connect(app.config["DB_PATH"], timeout=10)
+    db.row_factory = sqlite3.Row
+    try:
+        if args.list_admins:
+            rows = db.execute(
+                "SELECT a.owner_key, a.note, a.created_at, s.name FROM admins a "
+                "LEFT JOIN signatures s ON s.owner_key = a.owner_key "
+                "ORDER BY a.created_at").fetchall()
+            if not rows:
+                print("现在还没有管理员。用 --grant-admin <识别码> 加第一个。")
+                return 0
+            print(f"共 {len(rows)} 位管理员：")
+            for row in rows:
+                print(f"  {row['owner_key'][:12]}　{row['name'] or '(还没填过签名)'}　"
+                      f"{row['created_at'][:10]}　来源：{row['note']}")
+            return 0
+
+        code = (args.grant_admin or args.revoke_admin).strip().lower()
+        if not re.fullmatch(r"[0-9a-f]{12}", code):
+            print("识别码是 12 位十六进制，形如 3f9a1c7b02de。")
+            return 2
+        row = db.execute("SELECT owner_key FROM accounts WHERE substr(owner_key, 1, 12) = ?",
+                         (code,)).fetchone()
+        if row is None:
+            print(f"没有找到识别码 {code} 对应的账号。")
+            print("让对方先用 QQ 登录一次——登录后在他「我的签名」页上能看到这 12 位识别码。")
+            return 1
+        owner = row["owner_key"]
+
+        if args.grant_admin:
+            db.execute("INSERT OR IGNORE INTO admins (owner_key, note, created_at) VALUES (?, '命令行添加', ?)",
+                       (owner, utc_now()))
+            db.commit()
+            print(f"已把 {code} 设为管理员。对方刷新页面就能进管理台，不用重新登录。")
+        else:
+            changed = db.execute("DELETE FROM admins WHERE owner_key = ?", (owner,)).rowcount
+            db.commit()
+            print(f"已取消 {code} 的管理员身份。" if changed else f"{code} 本来就不是管理员。")
+        return 0
+    finally:
+        db.close()
+
+
 if __name__ == "__main__":
     # Werkzeug's access log would contain remote IPs and OAuth callback query strings.
     logging.getLogger("werkzeug").setLevel(logging.CRITICAL)
@@ -1041,4 +1079,8 @@ if __name__ == "__main__":
     app_logger = logging.getLogger("app")
     app_logger.setLevel(logging.INFO)
     app_logger.addHandler(logging.StreamHandler())
-    create_app().run(host="127.0.0.1", port=int(os.environ.get("SIGNWALL_PORT", "8765")))
+    application = create_app()
+    if sys.argv[1:]:
+        # 带参数=命令行管理管理员，不启动服务；不带参数=正常起服务
+        raise SystemExit(admin_cli(application, sys.argv[1:]))
+    application.run(host="127.0.0.1", port=int(os.environ.get("SIGNWALL_PORT", "8765")))

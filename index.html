@@ -1757,21 +1757,19 @@ function mountMine(justId){
 }
 
 /* ================= 15. 管理台 ================= */
-function mountAdminLogin(){
-  pageShell(topHTML('管理员登录', '审核与导出', '#/wall') +
-    '<main class="wrap narrow"><form class="form" id="adminLogin"><div class="field">' +
-    '<label for="adminPassword">管理密码</label><input id="adminPassword" type="password" autocomplete="current-password" required></div>' +
-    '<button class="btn btn-primary" type="submit">登录管理台</button></form></main>' + footerHTML());
-  const form = document.getElementById('adminLogin');
-  form.addEventListener('submit', async event => {
-    event.preventDefault();
-    const button = form.querySelector('button');
-    button.disabled = true;
-    try {
-      await Store.mutate('/api/admin/login', 'POST', { password: document.getElementById('adminPassword').value });
-      route();
-    } catch (error) { toast(error.message); }
-    finally { button.disabled = false; }
+function mountAdminInvite(){
+  document.title = '管理台 · 致' + CONFIG.person;
+  pageShell(topHTML('管理台只对管理员开放', '由现任管理员添加，没有密码入口', '#/wall') +
+    '<main class="wrap narrow"><div class="empty-box" style="padding:44px 20px 10px">' +
+    '管理员不是自己申请或输密码得到的，要由现任管理员添加。<br>' +
+    '把下面这串识别码发给现任管理员，对方在「管理台 → 管理员账号」里粘贴就能加你。</div>' +
+    '<div class="code-box"><span>我的识别码</span><code>' + esc(Store.get().code || '') + '</code>' +
+    '<button type="button" class="btn btn-sm" id="copyCode">复制</button></div>' +
+    '<div class="hint" style="margin:-4px 0 18px">识别码只对应你这个账号，不含 QQ 号。加好之后刷新页面就能进管理台，不用重新登录。</div>' +
+    '<div style="text-align:center"><a class="btn btn-primary" href="#/wall">返回签绘墙</a></div></main>' + footerHTML());
+  document.getElementById('copyCode').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(Store.get().code || ''); toast('识别码已复制'); }
+    catch { toast('复制失败，请手动选中复制'); }
   });
   return {};
 }
@@ -2249,7 +2247,7 @@ function route(){
     // 访客、还没核对 QQ 号的账号都进不了写页面和管理台，统一给说明
     case 'write': page = s.canWrite ? mountWrite(arg) : mountReadOnly(); break;
     case 'mine': page = s.canWrite ? mountMine(arg) : mountReadOnly(); break;
-    case 'admin': page = !s.canWrite ? mountReadOnly() : s.isAdmin ? mountAdmin() : mountAdminLogin(); break;
+    case 'admin': page = !s.canWrite ? mountReadOnly() : s.isAdmin ? mountAdmin() : mountAdminInvite(); break;
     case 'banner': page = mountBanner(); break;
     default: page = notFound();
   }
