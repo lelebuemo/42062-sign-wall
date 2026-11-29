@@ -280,20 +280,13 @@ export class Stage2D {
     const height = Math.max(this.container.clientHeight || window.innerHeight, 1);
     const { nodes } = computeSpatialLayout(this.signatures, width, height);
 
+    // 中间的「有一说一 感谢相遇」只是标题：不挂悬浮事件，鼠标扫过不翻面
     const titleNode = document.createElement('div');
     titleNode.className = 'sig-2d-node wall-2d-title-node';
     titleNode.style.left = '50%';
     titleNode.style.top = '50%';
     titleNode.innerHTML =
       '<div class="sig-2d-flipper"><div class="wall-2d-center-title"><span>有一说一</span><span>感谢相遇</span></div></div>';
-    titleNode.addEventListener('pointerenter', () => {
-      if (!this.active) return;
-      this._activateNode(titleNode, null);
-    });
-    titleNode.addEventListener('pointerleave', () => {
-      if (!this.active) return;
-      this._scheduleClose();
-    });
     this.viewport.appendChild(titleNode);
 
     const densityScale = this.signatures.length > 60 ? 0.7 : this.signatures.length > 30 ? 0.85 : 1;

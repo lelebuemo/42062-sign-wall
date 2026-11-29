@@ -71,7 +71,7 @@
   .gate-card{z-index:2}
   /* 顶部弹幕带（仿直播间）：白字深描边，示例祝福淡一些，真人的祝福亮一些 */
   .gate-danmaku{position:fixed;top:0;left:0;right:0;height:var(--danmaku-h);z-index:1;overflow:hidden;pointer-events:none;user-select:none;
-    -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 76%,transparent 100%);mask-image:linear-gradient(180deg,#000 0%,#000 76%,transparent 100%)}
+    -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 86%,transparent 100%);mask-image:linear-gradient(180deg,#000 0%,#000 86%,transparent 100%)}
   .gate-danmaku span{position:absolute;left:0;white-space:nowrap;font-family:var(--hand);font-size:clamp(16px,1.6vw,21px);font-weight:600;
     letter-spacing:.08em;line-height:1;color:rgba(255,255,255,.86);opacity:.72;
     text-shadow:0 0 2px rgba(70,40,20,.85),0 1px 2px rgba(70,40,20,.55),0 0 7px rgba(70,40,20,.28)}
@@ -148,27 +148,8 @@
   .count{color:var(--ink3);font-size:12.5px;margin-left:auto}
   .perf{color:var(--ink3);font-size:12px;text-align:right;padding:0 0 8px;min-height:18px}
 
-  /* 弹幕带：贴在头部栏下面的一条，祝福从右往左飘过（仿直播间）。--danmaku-h 是带子高度 */
+  /* 3D／2D 舞台：整屏一块（弹幕只在登录页有，见 .gate-danmaku） */
   .wall-stage-wrap{position:relative;width:100vw;height:100dvh}
-  .wall-danmaku{position:absolute;top:var(--wall-header-h,68px);left:0;right:0;height:var(--danmaku-h,132px);z-index:30;
-    overflow:hidden;pointer-events:none;user-select:none;
-    -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 78%,transparent 100%);mask-image:linear-gradient(180deg,#000 0%,#000 78%,transparent 100%)}
-  .wall-danmaku span{position:absolute;left:0;white-space:nowrap;font-family:var(--hand);
-    font-size:clamp(15px,1.6vw,21px);font-weight:600;letter-spacing:.09em;line-height:1;color:rgba(137,94,55,.30)}
-  .wall-danmaku span.is-live{color:rgba(145,77,56,.46)}
-  .wall-danmaku span.is-own{color:#8E4B39;outline:1px solid #B96E56;outline-offset:4px;border-radius:4px}
-  .danmaku-compose{margin:0 0 12px;padding:9px 14px;background:#FFFCF6;border:1px solid var(--line2);border-radius:12px}
-  .danmaku-compose summary{cursor:pointer;color:var(--ink2);font-size:13.5px}
-  .danmaku-compose summary::marker{color:var(--rose)}
-  .danmaku-choices{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 4px}
-  .danmaku-choices button:disabled{opacity:.57;cursor:default;transform:none}
-  .danmaku-choices button.is-own{opacity:1;border-color:#B96E56;background:#FAEDE4;color:#8E4B39}
-  /* 墙上的发送框：挂在头部栏左下方，能写的人才看得见 */
-  .wall-danmaku-compose{position:fixed;left:22px;top:calc(var(--wall-header-h,68px) + 10px);z-index:41;width:min(380px,calc(100vw - 44px));margin:0;
-    background:rgba(255,252,246,.97);box-shadow:0 12px 30px -18px rgba(90,66,40,.45)}
-  @media (max-width:760px){
-    .wall-danmaku-compose{left:14px;width:calc(100vw - 28px)}
-  }
 
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;padding-bottom:64px}
   .card{background:#FFFCF7;border:1px solid var(--line);border-radius:var(--r);padding:20px;min-height:210px;display:flex;flex-direction:column;cursor:pointer;transition:.25s;animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
@@ -444,7 +425,7 @@ const Store = (() => {
     canWrite: false, code: null, admins: [],
     qqEnabled: false, localDemo: false,
     ui: {
-      mode: 'scatter', wallDim: '3d', q: '', sort: 'new', pickOnly: false, sim: 0, randomOrder: null, listIds: [], danmaku: null,
+      mode: 'scatter', wallDim: '3d', q: '', sort: 'new', pickOnly: false, sim: 0, randomOrder: null, listIds: [],
       adminTab: 'pending', adminSel: -1, checked: new Set(), drawFirst: true, bannerTab: 'names'
     }
   };
@@ -848,32 +829,29 @@ function notFound(msg){
 }
 
 /* ================= 10. 登录页 ================= */
-// home = 从签绘墙「回到主页」进来的：已经登录的人也能看这一页，按钮换成「进入签绘墙」，不会再被送走
-function mountGate(home){
+// 登录页（喜帖）：没登录的人在这里登录。顶部一条仿直播间的弹幕带，只看不能发
+function mountGate(){
   document.title = '致' + CONFIG.person + ' · 新婚喜帖';
   const state = Store.get(), login = new URLSearchParams(location.search).get('login');
-  const back = !!home && state.loggedIn;
-  const hint = back ? '' : login === 'failed' ? 'QQ 登录未完成，请重新尝试。'
+  const hint = login === 'failed' ? 'QQ 登录未完成，请重新尝试。'
     : state.qqEnabled ? '' : '当前地址尚未配置 QQ 登录。';
   if (login) history.replaceState(null, '', '/' + location.hash);
-  pageShell('<div class="gate' + (back ? ' is-home' : '') + '">' +
-    // 顶部弹幕带：仿直播间，祝福从右往左飘过（只看，发弹幕在签绘墙里）
+  pageShell('<div class="gate">' +
     '<div class="gate-danmaku" id="gateDanmaku" aria-hidden="true"></div>' +
     '<div class="gate-card">' +
     '<div class="invite-title-group"><h1 class="invite-title">' + esc(CONFIG.person) + '<em>·新婚快乐</em></h1></div>' +
     '<div class="invite-actions">' +
-    (back ? '<a class="btn btn-primary" href="#/wall">进入签绘墙</a><button type="button" class="btn btn-ghost" data-logout>退出并登录</button>'
-      : (state.qqEnabled ? '<a class="btn btn-primary" href="/auth/qq">使用 QQ 登录</a>' : '') +
-        '<button type="button" class="btn btn-ghost" data-guest>以访客身份进入，只看不写</button>') + '</div>' +
+    (state.qqEnabled ? '<a class="btn btn-primary" href="/auth/qq">使用 QQ 登录</a>' : '') +
+      '<button type="button" class="btn btn-ghost" data-guest>以访客身份进入，只看不写</button></div>' +
     (hint ? '<div class="hint">' + esc(hint) + '</div>' : '') +
     // 测试账号只在本地演示模式渲染；正式环境 localDemo 为 false，这一段不会出现在页面里
-    (!back && state.localDemo ? '<div class="gate-demo-label">本机调试账号</div>' +
+    (state.localDemo ? '<div class="gate-demo-label">本机调试账号</div>' +
       '<div class="gate-demo" id="demoLogins"><button class="btn" data-account="guest-a">本地测试 A</button><button class="btn" data-account="guest-b">本地测试 B</button><button class="btn" data-account="admin">本地测试管理员</button></div>' : '') +
     '<div class="seal" aria-hidden="true">囍</div>' +
     '</div>' +
     '<figure class="gate-art"><img src="/static/login-bg.jpg" width="1655" height="1516" alt="两个人手牵手的 Q 版插画，背后是一颗粉色爱心" draggable="false"></figure>' +
     '</div>');
-  const danmaku = mountDanmaku(document.getElementById('gateDanmaku'), null, null, state.ui, { lanes: 3 });
+  const danmaku = mountDanmaku(document.getElementById('gateDanmaku'), { lanes: 4 });
   document.getElementById('demoLogins')?.addEventListener('click', async e => {
     const button = e.target.closest('[data-account]');
     if (!button) return;
@@ -974,7 +952,8 @@ function createDanmakuStream(layer, options = {}){
     node.textContent = item.text;
     node.classList.toggle('is-live', !!item.id);
     node.classList.toggle('is-own', item.id === ownId);
-    node.style.top = lane.top + 'px';
+    // 同一行里上下错开一点，别排成一条直线
+    node.style.top = Math.round(lane.top + Math.random() * lane.slack) + 'px';
     layer.append(node);
     const width = node.offsetWidth;
     const end = -width - 12;
@@ -987,10 +966,13 @@ function createDanmakuStream(layer, options = {}){
     return width;
   }
 
+  // 每条之间的空档随机，别等距
+  const spacing = lane => lane.gap * (0.55 + Math.random() * 1.6);
+
   function queue(lane, x, delay){
     lane.timer = setTimeout(() => {
       const width = play(lane, x);
-      queue(lane, x, 1000 * (width + lane.gap) / lane.speed);
+      queue(lane, x, 1000 * (width + spacing(lane)) / lane.speed);
     }, delay);
   }
 
@@ -1006,17 +988,18 @@ function createDanmakuStream(layer, options = {}){
     });
     layer.replaceChildren();
     if (!visible) return;
-    // 传了 lanes 就固定几行（顶部弹幕带）；不传按高度铺满整面
     const count = options.lanes || Math.min(24, Math.ceil(height / 82));
     const rowHeight = height / count;
+    const fontSize = parseFloat(getComputedStyle(layer).fontSize) || 20;
     for (let i = 0; i < count; i++){
-      const top = Math.max(0, Math.round((i + .5) * rowHeight - 11));
-      const lane = { top, speed: 45 + (i * 13 % 21), gap: 52 + (i * 11 % 23),
+      // 每行自己的速度和基础间距，每次都重新随机：行与行之间有快有慢、有疏有密
+      const lane = { top: i * rowHeight, slack: Math.max(0, rowHeight - fontSize - 2),
+        speed: 52 + Math.random() * 38, gap: 44 + Math.random() * 34,
         animations: new Map(), timer: 0 };
       lanes.push(lane);
       const entry = width + 12;
-      let x = -(i * 103 % 190);
-      while (x < entry) x += play(lane, x) + lane.gap;
+      let x = -(Math.random() * 320);
+      while (x < entry) x += play(lane, x) + spacing(lane);
       queue(lane, entry, 1000 * (x - entry) / lane.speed);
     }
   }
@@ -1056,97 +1039,27 @@ function createDanmakuStream(layer, options = {}){
   };
 }
 
-// toggle / composer 可以不传：只看不能发（登录页）。墙上传了才是显示开关 + 发送框。
-function mountDanmaku(layer, toggle, composer, preferences, options = {}){
+// 登录页顶部的弹幕带：只看不能发。系统开了「减少动态效果」时默认不飘。
+function mountDanmaku(layer, options = {}){
   const stream = createDanmakuStream(layer, options);
-  const summary = composer ? composer.querySelector('summary') : null;
-  const choices = composer ? composer.querySelector('.danmaku-choices') : null;
-  const status = composer ? composer.querySelector('[role="status"]') : null;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let shown = true, canWrite = false, active = true, sending = false, version = 0;
-  let feed = null, signature = '', composerInitialized = false;
-
-  function display(){
-    const enabled = preferences.danmaku ?? !reducedMotion.matches;
-    if (toggle){
-      toggle.textContent = enabled ? '隐藏弹幕' : '显示弹幕';
-      toggle.hidden = !shown;
-    }
-    if (composer){
-      // 墙上默认收起，只留一行「发一条祝福弹幕」，免得一来就盖住墙
-      composer.hidden = !shown || !canWrite;
-      if (!composer.hidden && feed && !composerInitialized){
-        composer.open = false;
-        composerInitialized = true;
-      }
-    }
-    stream.setPlaying(shown && enabled);
-  }
-
-  function render(){
-    if (!feed || !composer) return;
-    const fingerprint = sending + ':' + feed.sent.join(',');
-    if (fingerprint === signature) return;
-    signature = fingerprint;
-    const mine = feed.sent[0];
-    summary.textContent = mine ? '修改我的祝福弹幕' : '发一条祝福弹幕';
-    choices.innerHTML = feed.options.map(option => {
-      const used = mine === option.id;
-      return '<button class="btn btn-sm' + (used ? ' is-own' : '') + '" type="button" data-phrase="' + esc(option.id) + '"' +
-        (used || sending ? ' disabled' : '') + '>' + esc(option.text) + (used ? '（我的）' : '') + '</button>';
-    }).join('');
-    status.textContent = mine ? '点另一句可更改你的祝福。' : '每人可以发一条祝福，发送后可随时更改。';
-  }
-
-  function apply(data){
-    feed = data;
-    stream.update(data.recent, data.mine, data.posted);
-    display();
-    render();
-  }
-
+  let active = true, version = 0;
+  function display(){ stream.setPlaying(!reducedMotion.matches); }
   async function refresh(){
-    if (sending || !active || document.hidden) return;
+    if (!active || document.hidden) return;
     const requestId = ++version;
     try {
       const data = await (await api('/api/danmaku')).json();
-      if (active && requestId === version) apply(data);
-    } catch {
-      if (composer && active && !feed) status.textContent = '暂时无法加载祝福，请稍后重试。';
-    }
+      // 拉不到就只跑预置祝福，不打扰人
+      if (active && requestId === version) stream.update(data.recent, data.mine, data.posted);
+    } catch {}
   }
-
-  if (choices) choices.addEventListener('click', async event => {
-    const button = event.target.closest('[data-phrase]');
-    if (!button || button.disabled || sending || !canWrite) return;
-    const editing = feed.sent.length > 0;
-    sending = true;
-    ++version;
-    render();
-    let refreshNeeded = false;
-    try {
-      const data = await (await api('/api/danmaku', editing ? 'PUT' : 'POST', { phrase: button.dataset.phrase })).json();
-      if (active){ apply(data); toast(editing ? '祝福已更新' : '祝福已发出'); }
-    } catch (error) {
-      if (active){ toast(error.message); }
-      refreshNeeded = error.status === 409 || error.status === 404;
-    } finally {
-      sending = false;
-      if (active) render();
-      if (refreshNeeded) refresh();
-    }
-  });
-  if (toggle) toggle.addEventListener('click', () => {
-    preferences.danmaku = !(preferences.danmaku ?? !reducedMotion.matches);
-    display();
-  });
-  if (composer) composer.addEventListener('toggle', () => { if (composer.open && !feed) refresh(); });
   reducedMotion.addEventListener('change', display);
   // 每 15 秒拉一次最新祝福；页面在后台时 refresh 自己会跳过
   const timer = setInterval(refresh, 15000);
+  display();
   refresh();
   return {
-    sync(state, visible){ shown = visible !== false; canWrite = state.canWrite; display(); },
     destroy(){ active = false; clearInterval(timer); reducedMotion.removeEventListener('change', display); stream.destroy(); }
   };
 }
@@ -1191,7 +1104,7 @@ function mountWall(){
     '<header class="wall-topbar" id="wallHeader">' +
       '<div class="wall-topbar-left">' +
         '<span class="wall-brand"><span class="wall-brand-seal" aria-hidden="true">囍</span><span class="wall-brand-text">' + esc(CONFIG.person) + ' · 新婚快乐</span></span>' +
-        '<a class="wall-pill wall-home" href="#/home" title="回到主页"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>回到主页</a>' +
+        '<a class="wall-pill wall-home" id="wallHome" href="#/wall" title="回到主页"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>回到主页</a>' +
         '<label class="wall-search-pill' + (s.ui.q.trim() ? ' has-value' : '') + '" id="searchPill">' +
           '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' +
           '<input type="search" id="q" placeholder="搜昵称、城市或祝福" value="' + esc(s.ui.q) + '">' +
@@ -1216,7 +1129,6 @@ function mountWall(){
           '</div></div>' +
         '</div>' +
         '<span class="wall-pill wall-count-pill" id="count"></span>' +
-        '<button type="button" class="wall-pill" id="danmakuToggle"></button>' +
         '<div class="wall-dropdown" id="manageMenu">' +
           '<button type="button" class="wall-pill" id="manageBtn">' + manageLabel + '</button>' +
           '<div class="wall-dropdown-panel"><div class="wall-dropdown-menu">' +
@@ -1227,17 +1139,16 @@ function mountWall(){
     '</header>' +
     '<div class="wall-stage-wrap">' +
       '<div id="scatterHost" class="wall-full-host"><div class="wall-3d2d-empty">正在加载签绘墙…</div></div>' +
-      '<div class="wall-danmaku" id="danmakuLayer" aria-hidden="true"></div>' +
     '</div>' +
-    '<div id="gridHost" class="wall-list-grid" style="display:none"></div>' +
-    '<details class="danmaku-compose wall-danmaku-compose" id="danmakuCompose" hidden><summary>发一条祝福弹幕</summary>' +
-    '<div class="danmaku-choices"></div><div class="hint" role="status">正在加载祝福…</div></details>'
+    '<div id="gridHost" class="wall-list-grid" style="display:none"></div>'
   );
 
   const scatterHost = document.getElementById('scatterHost');
+  // 列表模式下整块舞台要藏起来，不然它 100dvh 的高度会把列表顶到首屏之外
   const stageWrap = scatterHost.parentElement;
   const gridHost = document.getElementById('gridHost');
   const header = document.getElementById('wallHeader');
+  const homeBtn = document.getElementById('wallHome');
   const searchPill = document.getElementById('searchPill');
   const dimTabs = document.getElementById('dimTabs');
   const modeTabs = document.getElementById('modeTabs');
@@ -1246,9 +1157,7 @@ function mountWall(){
   const simBtn = document.getElementById('simBtn');
   const manageMenu = document.getElementById('manageMenu');
   const manageBtn = document.getElementById('manageBtn');
-  const danmaku = mountDanmaku(document.getElementById('danmakuLayer'), document.getElementById('danmakuToggle'),
-    document.getElementById('danmakuCompose'), s.ui, { lanes: 3 });
-  // 头部栏有多高，弹幕带、列表、发送框就从哪里开始（手机上按钮会换行，高度不定）
+  // 头部栏有多高，列表就从哪里开始（手机上按钮会换行，高度不定）
   const fitHeader = () => document.body.style.setProperty('--wall-header-h', header.offsetHeight + 'px');
   const headerObserver = new ResizeObserver(fitHeader);
   headerObserver.observe(header);
@@ -1336,10 +1245,9 @@ function mountWall(){
     simBtn.textContent = st.ui.sim ? '模拟 ' + st.ui.sim + ' 人' : '模拟';
     simMenu.querySelectorAll('[data-sim]').forEach(b => b.classList.toggle('is-selected', Number(b.dataset.sim) === (st.ui.sim || 0)));
 
-    // 列表模式下整块舞台（含弹幕层）都要藏起来，不然它 100dvh 的高度会把列表顶到首屏之外
+    // 列表模式下整块舞台要藏起来，不然它 100dvh 的高度会把列表顶到首屏之外
     stageWrap.style.display = isList ? 'none' : '';
     gridHost.style.display = isList ? '' : 'none';
-    danmaku.sync(st, !isList);
   }
   sync(s);
   import('/static/wall/wall3d2d.js').then(({ createWall3D2DView }) => {
@@ -1350,6 +1258,16 @@ function mountWall(){
     if (loading) loading.textContent = '签绘墙加载失败，请刷新页面。';
   });
 
+  // 「回到主页」= 回到 3D 签绘墙：不管之前停在列表还是 2D，都回到默认的 3D「签绘墙」视图
+  homeBtn.addEventListener('click', event => {
+    event.preventDefault();
+    const st = Store.get();
+    st.ui.mode = 'scatter';
+    st.ui.wallDim = '3d';
+    if (location.hash !== '#/wall'){ location.hash = '#/wall'; return; }
+    if (view){ view.setViewMode('3d'); view.show(); }
+    sync(st);
+  });
   let debounce = 0;
   document.getElementById('q').addEventListener('input', e => {
     searchPill.classList.toggle('has-value', !!e.target.value.trim());
@@ -1411,7 +1329,6 @@ function mountWall(){
       document.removeEventListener('click', onDocClick);
       clearTimeout(debounce);
       un();
-      danmaku.destroy();
       if (view) view.destroy();
       if (sentinel) sentinel.remove();
     }
@@ -2041,9 +1958,9 @@ function route(){
   page = null;
   switch (path){
     case '': page = mountGate(); break;
-    case 'home': page = mountGate(true); break;
     case 'wall': page = mountWall(); break;
-    // 旧地址 #/spatial 和 #/p/:id/spatial 仍然能用，统一进同一面墙
+    // 「主页」就是 3D 签绘墙；旧地址 #/home、#/spatial 和 #/p/:id/spatial 也统一送到那里
+    case 'home':
     case 'spatial': location.hash = '#/wall'; return;
     case 'p': page = mountDetail(arg); break;
     case 'verify':

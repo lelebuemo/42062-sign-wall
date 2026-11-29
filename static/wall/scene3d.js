@@ -222,13 +222,9 @@ export class Scene3D {
       const rect = dom.getBoundingClientRect();
       this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-      this.raycaster.setFromCamera(this.pointer, this.camera);
-      const hits = this.raycaster.intersectObjects(this.hitMeshes, false);
-      if (hits.length > 0) {
-        const hitEntry = hits[0].object.userData.entry;
-        if (hitEntry && !hitEntry.isTitle && hitEntry.signature) {
-          this.onSelect(hitEntry.signature);
-        }
+      const hitEntry = this._pickEntry();
+      if (hitEntry) {
+        this.onSelect(hitEntry.signature);
       }
     };
 
@@ -601,14 +597,23 @@ export class Scene3D {
     };
   }
 
+  // 鼠标正下面的卡片。中间的「千言万语 新婚快乐」只是标题：扫过不翻面、不放大，直接挑它后面的卡片
+  _pickEntry() {
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+    const hits = this.raycaster.intersectObjects(this.hitMeshes, false);
+    for (const hit of hits) {
+      const entry = hit.object.userData.entry;
+      if (entry && !entry.isTitle) return entry;
+    }
+    return null;
+  }
+
   _pickHovered() {
     if (!this.active || !this.pointerInside || this.isOrbitDragging || this.hitMeshes.length === 0) {
       return;
     }
 
-    this.raycaster.setFromCamera(this.pointer, this.camera);
-    const hits = this.raycaster.intersectObjects(this.hitMeshes, false);
-    const hitEntry = hits.length > 0 ? hits[0].object.userData.entry : null;
+    const hitEntry = this._pickEntry();
 
     if (hitEntry) {
       if (this.closeTimer) {
@@ -629,16 +634,14 @@ export class Scene3D {
         if (this.reducedMotion) {
           hitEntry.flipState = 'flipped';
           hitEntry.flipProgress = 1;
-          if (!hitEntry.isTitle) {
-            this.cardOpened = true;
-            this.onCardOpen(hitEntry.signature, this._getAnchorScreenPos(hitEntry));
-          }
+          this.cardOpened = true;
+          this.onCardOpen(hitEntry.signature, this._getAnchorScreenPos(hitEntry));
         } else {
           hitEntry.flipState = 'flipping';
           hitEntry.flipProgress = 0;
         }
       }
-      this.renderer.domElement.style.cursor = hitEntry.isTitle ? 'default' : 'pointer';
+      this.renderer.domElement.style.cursor = 'pointer';
     } else {
       this.renderer.domElement.style.cursor = 'grab';
       if (this.hoveredEntry && !this.isPointerOverCard) {
@@ -680,7 +683,7 @@ export class Scene3D {
         if (entry.flipProgress >= 1) {
           entry.flipState = 'flipped';
           entry.group.rotation.y = entry.layout.rotY + Math.PI;
-          if (isHovered && !this.cardOpened && !entry.isTitle) {
+          if (isHovered && !this.cardOpened) {
             this.cardOpened = true;
             this.onCardOpen(entry.signature, this._getAnchorScreenPos(entry));
           }
@@ -691,7 +694,7 @@ export class Scene3D {
         entry.group.rotation.y += (entry.layout.rotY - entry.group.rotation.y) * Math.min(1, dt * 10);
       }
 
-      const targetScale = isHovered ? (entry.isTitle ? 1.05 : 1.09) : 1.0;
+      const targetScale = isHovered ? 1.09 : 1.0;
       entry.scaleCurrent += (targetScale - entry.scaleCurrent) * Math.min(1, dt * 12);
       entry.group.scale.setScalar(entry.scaleCurrent);
 
@@ -702,7 +705,7 @@ export class Scene3D {
       }
     }
 
-    if (this.hoveredEntry && this.cardOpened && !this.hoveredEntry.isTitle) {
+    if (this.hoveredEntry && this.cardOpened) {
       this.onCardTrack(this._getAnchorScreenPos(this.hoveredEntry));
     }
 
