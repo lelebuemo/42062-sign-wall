@@ -1470,7 +1470,7 @@ function mountSpatialWall(){
         Store.get().ui.wallDim = dim;
         dimTabs.querySelectorAll('[data-dim]').forEach(b => b.classList.toggle('active', b.dataset.dim === dim));
       },
-      onSelect(entry){ location.hash = '#/p/' + entry.id; }
+      onSelect(entry){ location.hash = '#/p/' + entry.id + '/spatial'; }
     });
     if (!view.supports3D){
       const button = dimTabs.querySelector('[data-dim="3d"]');
@@ -1602,7 +1602,7 @@ function mountSpatialWall(){
     const c = e.target.closest('.sc-card');
     if (!c) return;
     const id = c.dataset.id;
-    if (id && !id.startsWith('sim-')) location.hash = '#/p/' + id;
+    if (id && !id.startsWith('sim-')) location.hash = '#/p/' + id + '/spatial';
   });
   const un = Store.subscribe(st => sync(st));
   return {
@@ -1618,9 +1618,13 @@ function mountSpatialWall(){
 }
 
 /* ================= 12. 详情页 ================= */
-function mountDetail(id){
+function mountDetail(id, from){
   const s = Store.get(), e = Store.byId(id);
   if (!e || e.status === 'deleted') return notFound('这条祝福不存在或已被删除');
+  // 从 3D／2D 墙点进来就回 3D／2D 墙，不然会被送回落差很大的旧墙
+  const spatial = from === 'spatial';
+  const back = spatial ? '#/spatial' : '#/wall';
+  const link = next => '#/p/' + next + (spatial ? '/spatial' : '');
   document.title = e.name + ' 的祝福 · 致' + CONFIG.person;
   const approved = s.entries.filter(x => x.status === 'approved').map(x => x.id);
   const list = s.ui.listIds.filter(x => approved.indexOf(x) >= 0);
@@ -1630,7 +1634,7 @@ function mountDetail(id){
   const banner = e.status === 'pending' ? '<div class="status-banner wait">这条还在审核中，通过后才会出现在墙上。</div>'
     : e.status === 'rejected' ? '<div class="status-banner off">这条没有通过审核' + (e.rejectReason ? '：' + esc(e.rejectReason) : '') + '。</div>'
     : e.status === 'hidden' ? '<div class="status-banner off">这条已被管理员从墙上收起。</div>' : '';
-  pageShell(topHTML('一封信', '', '#/wall') + '<main class="wrap">' + banner +
+  pageShell(topHTML('一封信', '', back) + '<main class="wrap">' + banner +
     '<article class="letter"><div class="letter-quote">“</div>' +
     '<div class="letter-head">' + avatarHTML(e.name, 'lg') + '<div><div class="letter-name">' + esc(e.name) + (e.pick ? ' <span class="tag">精选</span>' : '') + '</div>' +
     '<div class="letter-sub">' + esc(e.city || '城市未识别') + (e.years ? ' · 陪伴了 ' + e.years + ' 年' : '') + '</div></div></div>' +
@@ -1639,8 +1643,8 @@ function mountDetail(id){
     '<div class="letter-meta"><span>' + (e.uid ? 'UID ' + esc(e.uid) : '未填 UID') + '</span><span>' + esc(e.date) + '</span></div>' +
     '<div class="seal">囍</div></article>' +
     '<div class="pager"><button class="btn btn-ghost" id="prevBtn"' + (prev ? '' : ' disabled') + '>上一位</button><span class="idx">' + (i >= 0 ? (i + 1) + ' / ' + order.length : '') + '</span><button class="btn btn-ghost" id="nextBtn"' + (next ? '' : ' disabled') + '>下一位</button></div></main>' + footerHTML());
-  if (prev) document.getElementById('prevBtn').addEventListener('click', () => { location.hash = '#/p/' + prev; });
-  if (next) document.getElementById('nextBtn').addEventListener('click', () => { location.hash = '#/p/' + next; });
+  if (prev) document.getElementById('prevBtn').addEventListener('click', () => { location.hash = link(prev); });
+  if (next) document.getElementById('nextBtn').addEventListener('click', () => { location.hash = link(next); });
   return {};
 }
 
@@ -2230,7 +2234,7 @@ function mountReadOnly(){
 }
 function route(){
   const h = location.hash.replace(/^#\/?/, ''), parts = h.split('/');
-  const path = parts[0] || '', arg = parts[1] || '';
+  const path = parts[0] || '', arg = parts[1] || '', from = parts[2] || '';
   const s = Store.get();
   if (path && !s.loggedIn){ location.hash = '#/'; return; }
   if (!path && s.loggedIn){ location.hash = '#/wall'; return; }
@@ -2240,7 +2244,7 @@ function route(){
     case '': page = mountGate(); break;
     case 'wall': page = mountWall(); break;
     case 'spatial': page = mountSpatialWall(); break;
-    case 'p': page = mountDetail(arg); break;
+    case 'p': page = mountDetail(arg, from); break;
     case 'verify':
       if (!s.code || (s.canWrite && !s.needsQqNumber)){ location.hash = '#/wall'; return; }
       page = mountVerify(); break;
