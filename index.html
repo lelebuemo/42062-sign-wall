@@ -427,7 +427,7 @@ const Store = (() => {
   const state = {
     entries: [], mine: null, audit: [], undo: null, loggedIn: false, isAdmin: false,
     canWrite: false, code: null, admins: [],
-    qqEnabled: false, localDemo: false, needsQqNumber: false,
+    qqEnabled: false, localDemo: false,
     ui: {
       mode: 'scatter', wallDim: '3d', q: '', sort: 'new', pickOnly: false, sim: 0, randomOrder: null, listIds: [], danmaku: null,
       adminTab: 'pending', adminSel: -1, checked: new Set(), drawFirst: true, bannerTab: 'names'
@@ -447,7 +447,7 @@ const Store = (() => {
     Object.assign(state, {
       ...remote, entries, mine: remote.mine || null, isAdmin: !!remote.isAdmin,
       canWrite: !!remote.canWrite, code: remote.code || null, admins: remote.admins || [],
-      audit: remote.audit || [], undo: remote.undo || null, needsQqNumber: !!remote.needsQqNumber
+      audit: remote.audit || [], undo: remote.undo || null
     });
     if (!state.loggedIn) state.ui.checked.clear();
     commit();
@@ -941,7 +941,6 @@ function footerHTML(){
   if (!s.canWrite)
     return '<footer><div class="wrap"><span class="muted">还没核对 QQ 号，暂时只能浏览</span>　·　<a href="#/verify">去核对</a>　·　<button type="button" class="btn btn-ghost btn-sm" data-logout>退出登录</button></div></footer>';
   return '<footer><div class="wrap"><a href="#/write">写或修改签名</a>　·　<a href="#/mine">我的签名</a>　·　<a href="#/banner">打印与导出</a>　·　<a href="#/admin">管理员入口</a>　·　' +
-    (s.needsQqNumber ? '<a href="#/verify">补录 QQ 号</a>　·　' : '') +
     '<button type="button" class="btn btn-ghost btn-sm" data-logout>退出登录</button></div></footer>';
 }
 function topHTML(title, sub, backHref, right){
@@ -1024,18 +1023,17 @@ function mountGate(){
 
 /* ================= 10b. 核对 QQ 号 ================= */
 function mountVerify(){
-  const { localDemo, needsQqNumber } = Store.get();
-  const title = needsQqNumber ? '补录 QQ 号' : '核对 QQ 号';
-  document.title = title + ' · 致' + CONFIG.person;
-  pageShell(topHTML(title, needsQqNumber ? '请填写原先核对过的号码' : '水友群名单里的 QQ 号才能写祝福', '#/wall') +
+  const { localDemo } = Store.get();
+  document.title = '核对 QQ 号 · 致' + CONFIG.person;
+  pageShell(topHTML('核对 QQ 号', '水友群名单里的 QQ 号才能写祝福', '#/wall') +
     '<main class="wrap narrow"><div class="code-box"><span>我的识别码</span><code>' + esc(Store.get().code || '') + '</code>' +
     '<button type="button" class="btn btn-sm" id="copyCode">复制</button></div>' +
     '<div class="hint" style="margin:-4px 0 6px">识别码只对应你这个账号，不含 QQ 号。如果核对时提示「已被另一个账号核对」，把它发给管理员处理。</div>' +
     '<form class="form" id="verifyForm">' +
     '<div class="field"><label for="verifyQq">你的 QQ 号</label>' +
     '<input id="verifyQq" type="text" inputmode="numeric" autocomplete="off" maxlength="11" pattern="[1-9][0-9]{4,10}" placeholder="只填数字" required>' +
-    '<div class="hint">核对通过后，你填写的 QQ 号会保存在本站数据库，用于记录账号的核对信息。签绘墙上不会显示这个号码。</div></div>' +
-    '<button class="btn btn-primary" type="submit">' + (needsQqNumber ? '保存 QQ 号' : '核对') + '</button>' +
+    '<div class="hint">只在名单里核对，不保存 QQ 号。核对一次，以后用同一个 QQ 登录就不用再填。</div></div>' +
+    '<button class="btn btn-primary" type="submit">核对</button>' +
     (localDemo ? '<div class="verify-demo">本机调试用：填 <code>10001</code> 是本地测试 A，<code>10002</code> 是本地测试 B；<code>99999</code> 不在名单里</div>' : '') +
     '</form>' +
     '<div class="hint verify-alt">不在名单里？　<button type="button" class="btn btn-ghost btn-sm" data-guest>以访客身份看祝福</button></div>' +
@@ -1051,7 +1049,7 @@ function mountVerify(){
     button.disabled = true;
     try {
       await Store.mutate('/api/verify', 'POST', { qq: document.getElementById('verifyQq').value.trim() });
-      toast(needsQqNumber ? 'QQ 号已保存' : '核对通过，可以写祝福了');
+      toast('核对通过，可以写祝福了');
       location.hash = '#/wall';
     } catch (error) { toast(error.message); }
     finally { button.disabled = false; }
@@ -1403,8 +1401,7 @@ function mountSpatialWall(){
     ? '<a class="wall-dropdown-item" href="#/write">写或修改签名</a>' +
       '<a class="wall-dropdown-item" href="#/mine">我的签名</a>' +
       '<a class="wall-dropdown-item" href="#/banner">打印与导出</a>' +
-      '<a class="wall-dropdown-item" href="#/admin">管理员入口</a>' +
-      (s.needsQqNumber ? '<a class="wall-dropdown-item" href="#/verify">补录 QQ 号</a>' : '')
+      '<a class="wall-dropdown-item" href="#/admin">管理员入口</a>'
     : (s.code ? '<a class="wall-dropdown-item" href="#/verify">核对 QQ 号</a>' : '');
   pageShell(
     '<header class="wall-topbar">' +
@@ -2246,7 +2243,7 @@ function route(){
     case 'spatial': page = mountSpatialWall(); break;
     case 'p': page = mountDetail(arg, from); break;
     case 'verify':
-      if (!s.code || (s.canWrite && !s.needsQqNumber)){ location.hash = '#/wall'; return; }
+      if (!s.code || s.canWrite){ location.hash = '#/wall'; return; }
       page = mountVerify(); break;
     // 访客、还没核对 QQ 号的账号都进不了写页面和管理台，统一给说明
     case 'write': page = s.canWrite ? mountWrite(arg) : mountReadOnly(); break;

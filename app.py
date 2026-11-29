@@ -196,8 +196,21 @@ def initialize_schema(db):
         db.executescript("BEGIN IMMEDIATE;\n" + schema)
         if "strokes_json" not in {row[1] for row in db.execute("PRAGMA table_info(signatures)")}:
             db.execute("ALTER TABLE signatures ADD COLUMN strokes_json TEXT")
-        if "qq_number" not in {row[1] for row in db.execute("PRAGMA table_info(claims)")}:
-            db.execute("ALTER TABLE claims ADD COLUMN qq_number TEXT")
+        # 旧版本曾在 claims 里存过明文 QQ 号。库和网页都从不读这一列，启动时整表重建把它抹掉。
+        if "qq_number" in {row[1] for row in db.execute("PRAGMA table_info(claims)")}:
+            db.execute("""
+                CREATE TABLE claims_hash_only (
+                    qq_hash TEXT PRIMARY KEY,
+                    owner_key TEXT NOT NULL UNIQUE REFERENCES accounts (owner_key),
+                    created_at TEXT NOT NULL
+                )
+            """)
+            db.execute("""
+                INSERT INTO claims_hash_only (qq_hash, owner_key, created_at)
+                SELECT qq_hash, owner_key, created_at FROM claims
+            """)
+            db.execute("DROP TABLE claims")
+            db.execute("ALTER TABLE claims_hash_only RENAME TO claims")
         danmaku_columns = {row[1] for row in db.execute("PRAGMA table_info(danmaku)")}
         if "archived" not in danmaku_columns:
             db.execute("""
@@ -312,7 +325,7 @@ def create_app(overrides=None):
     if len(ownership_key) != 32:
         raise RuntimeError("ownership.key 无效，请从备份恢复")
 
-    # 名单在内存里以哈希匹配。数据库只存本人核对通过后提交的 QQ 号。
+    # 名单在内存里以哈希匹配。之后留在内存里的、写进数据库的都只有哈希。
     roster_key = hmac.new(ownership_key, b"roster", hashlib.sha256).digest()
     roster = {"mtime": None, "hashes": frozenset(), "count": 0}
 
@@ -601,10 +614,14 @@ def create_app(overrides=None):
 
     @app.post("/api/verify")
     def verify_qq():
-        # QQ 互联不返回 QQ 号。新用户核对名单，旧用户补录时核对原有的哈希。
+        # QQ 互联不返回 QQ 号，所以由本人填一次，服务端拿哈希去名单里对。
+        # 对上就把这个账号记进 claims，以后登录不用再填；对不上什么都不记。
         owner = user()
         if owner is None:
             abort(403, "访客不能核对 QQ 号，请先用 QQ 登录。")
+        if can_write(owner):
+            # 已经核对过（或是管理员）的账号再填一次只是走个过场，填什么都不记、不比对
+            return jsonify(ok=True)
         qq = body().get("qq")
         if not isinstance(qq, str) or not QQ_NUMBER.fullmatch(qq.strip()):
             abort(400, "请输入 5–11 位的 QQ 号，只填数字。")
@@ -615,28 +632,21 @@ def create_app(overrides=None):
             if wait > 0:
                 abort(429, f"试得有点快，请 {int(wait) + 1} 秒后再试。")
         digest = qq_hash(qq)
-        allowed_hashes = roster_hashes()
+        if digest not in roster_hashes():
+            # 一个会话里连着输错会越来越慢，别人没法拿程序一个个试号
+            with lock:
+                value["verify_misses"] += 1
+                value["verify_after"] = time.monotonic() + min(60, 2 ** max(0, value["verify_misses"] - 5))
+            abort(403, "这个 QQ 号不在水友群名单里。请检查有没有输错；如果确实在群里，请联系管理员。")
         with write() as db:
-            claim = db.execute("SELECT qq_hash FROM claims WHERE owner_key = ?", (owner,)).fetchone()
-            problem = None
-            if claim and not hmac.compare_digest(claim["qq_hash"], digest):
-                problem = "请填写原先核对时使用的 QQ 号。"
-            elif not claim and digest not in allowed_hashes:
-                problem = "这个 QQ 号不在水友群名单里。请检查有没有输错；如果确实在群里，请联系管理员。"
-            if problem:
-                with lock:
-                    value["verify_misses"] += 1
-                    value["verify_after"] = time.monotonic() + min(60, 2 ** max(0, value["verify_misses"] - 5))
-                abort(403, problem)
-            if claim:
-                db.execute("""
-                    UPDATE claims SET qq_number = ? WHERE owner_key = ? AND qq_number IS NULL
-                """, (qq, owner))
-                return jsonify(ok=True)
             if db.execute("SELECT 1 FROM claims WHERE qq_hash = ?", (digest,)).fetchone():
                 abort(403, "这个 QQ 号已经被另一个账号核对过了。如果这确实是你的号，请联系管理员。")
-            db.execute("INSERT INTO claims (qq_hash, owner_key, created_at, qq_number) VALUES (?, ?, ?, ?)",
-                       (digest, owner, utc_now(), qq))
+            try:
+                db.execute("INSERT INTO claims (qq_hash, owner_key, created_at) VALUES (?, ?, ?)",
+                           (digest, owner, utc_now()))
+            except sqlite3.IntegrityError:
+                # 同一个账号同时发了两个不同的号：先到的那条算数，后到的不重复认领
+                abort(403, "这个账号已经核对过了，刷新页面即可。")
         app.logger.info("Account verified against the roster")
         return jsonify(ok=True)
 
@@ -728,9 +738,6 @@ def create_app(overrides=None):
         scope = "status <> 'deleted'" if admin else "status = 'approved'"
         rows = db.execute(f"SELECT * FROM signatures WHERE {scope} ORDER BY created_at DESC, id")
         mine = own_signature(db, owner) if owner else None
-        needs_qq_number = db.execute(
-            "SELECT 1 FROM claims WHERE owner_key = ? AND qq_number IS NULL", (owner,)
-        ).fetchone() is not None
         audit = []
         admins = []
         undo = None
@@ -749,7 +756,7 @@ def create_app(overrides=None):
                      """)]
         return jsonify(loggedIn=True, isAdmin=admin, entries=[entry(row) for row in rows],
                        mine=entry(mine) if mine and mine["status"] != "deleted" else None,
-                        audit=audit, undo=undo, canWrite=can_write(owner), needsQqNumber=needs_qq_number,
+                        audit=audit, undo=undo, canWrite=can_write(owner),
                        code=owner[:12] if owner else None, admins=admins, **meta)
 
     def own_danmaku(db, owner):

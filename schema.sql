@@ -50,14 +50,12 @@ CREATE TABLE IF NOT EXISTS admins (
     created_at TEXT NOT NULL
 );
 
--- 核对过水友群名单的账号。qq_hash 用于查重。qq_number 仅保存本人核对时填写的号码。
--- 旧记录没有保存号码，本人补录前为 NULL。
+-- 核对过水友群名单的账号。只存哈希：qq_hash 用于查重，库里没有、也不需要明文 QQ 号。
 -- 每个 QQ 号只能被一个账号认领，每个账号只能认领一个 QQ 号。
 CREATE TABLE IF NOT EXISTS claims (
     qq_hash TEXT PRIMARY KEY,
     owner_key TEXT NOT NULL UNIQUE REFERENCES accounts (owner_key),
-    created_at TEXT NOT NULL,
-    qq_number TEXT
+    created_at TEXT NOT NULL
 );
 
 -- 启动迁移会为 archived = 0 的记录建立按账号的唯一索引。
